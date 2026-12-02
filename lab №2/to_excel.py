@@ -18,7 +18,6 @@ def convert_to_excel_with_charts(csv_file, xlsx_file):
         pivot_speedup = df_max_cores.pivot(index='Size_N', columns='Threads', values='Speedup')
 
         with pd.ExcelWriter(xlsx_file, engine='openpyxl') as writer:
-            # Лист 1: Все сырые замеры
             df.to_excel(writer, sheet_name='Все замеры', index=False)
             
             sheet_charts = 'Графики и сводная'
