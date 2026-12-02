@@ -3,6 +3,21 @@ import pandas as pd
 from openpyxl.chart import LineChart, Reference
 from openpyxl.utils import get_column_letter
 
+def build_line_chart(ws, title, y_title, x_title, min_col, min_row, max_col, max_row, style=10):
+    chart = LineChart()
+    chart.title = title
+    chart.style = style
+    chart.y_axis.title = y_title
+    chart.x_axis.title = x_title
+    chart.width = 16
+    chart.height = 10
+
+    data = Reference(ws, min_col=min_col, min_row=min_row, max_col=max_col, max_row=max_row)
+    cats = Reference(ws, min_col=1, min_row=min_row + 1, max_row=max_row)
+    chart.add_data(data, titles_from_data=True)
+    chart.set_categories(cats)
+    return chart
+
 def convert_to_excel_with_charts(csv_file, xlsx_file):
     try:
         df = pd.read_csv(csv_file, sep=';')
@@ -30,33 +45,65 @@ def convert_to_excel_with_charts(csv_file, xlsx_file):
             ws['A1'] = f"Время выполнения (мс) при {max_cores} активных ядрах"
             ws[f'A{speedup_start_row}'] = f"Ускорение (Speedup) при {max_cores} активных ядрах"
 
-            chart_time = LineChart()
-            chart_time.title = "Время выполнения (мс)"
-            chart_time.style = 10
-            chart_time.y_axis.title = "Время (мс)"
-            chart_time.x_axis.title = "Размер матрицы N"
-            chart_time.width = 16
-            chart_time.height = 10
-
-            data_time = Reference(ws, min_col=2, min_row=2, max_col=1 + len(pivot_time.columns), max_row=2 + len(pivot_time))
-            cats_time = Reference(ws, min_col=1, min_row=3, max_row=2 + len(pivot_time))
-            chart_time.add_data(data_time, titles_from_data=True)
-            chart_time.set_categories(cats_time)
+            chart_time = build_line_chart(
+                ws, "Время выполнения (мс)", "Время (мс)", "Размер матрицы N",
+                2, 2, 1 + len(pivot_time.columns), 2 + len(pivot_time), style=10
+            )
             ws.add_chart(chart_time, "H2")
 
-            chart_speedup = LineChart()
-            chart_speedup.title = "Ускорение (S = T1 / Tp)"
-            chart_speedup.style = 12
-            chart_speedup.y_axis.title = "Ускорение (раз)"
-            chart_speedup.x_axis.title = "Размер матрицы N"
-            chart_speedup.width = 16
-            chart_speedup.height = 10
-
-            data_sp = Reference(ws, min_col=2, min_row=speedup_start_row + 1, max_col=1 + len(pivot_speedup.columns), max_row=speedup_start_row + 1 + len(pivot_speedup))
-            cats_sp = Reference(ws, min_col=1, min_row=speedup_start_row + 2, max_row=speedup_start_row + 1 + len(pivot_speedup))
-            chart_speedup.add_data(data_sp, titles_from_data=True)
-            chart_speedup.set_categories(cats_sp)
+            chart_speedup = build_line_chart(
+                ws, "Ускорение (S = T1 / Tp)", "Ускорение (раз)", "Размер матрицы N",
+                2, speedup_start_row + 1, 1 + len(pivot_speedup.columns), speedup_start_row + 1 + len(pivot_speedup), style=12
+            )
             ws.add_chart(chart_speedup, "H22")
+
+            if 'Active_Cores' in df.columns and df['Active_Cores'].nunique() > 1:
+                sheet_cores = 'Сравнение по ядрам'
+                max_threads = df['Threads'].max()
+                max_n = df['Size_N'].max()
+
+                df_max_th = df[df['Threads'] == max_threads]
+                pivot_cores_time = df_max_th.pivot(index='Size_N', columns='Active_Cores', values='Time_ms')
+                pivot_cores_time.columns = [f"{c} ядер" for c in pivot_cores_time.columns]
+
+                pivot_cores_sp = df_max_th.pivot(index='Size_N', columns='Active_Cores', values='Speedup')
+                pivot_cores_sp.columns = [f"{c} ядер" for c in pivot_cores_sp.columns]
+
+                df_max_n = df[df['Size_N'] == max_n]
+                pivot_n_cores = df_max_n.pivot(index='Threads', columns='Active_Cores', values='Time_ms')
+                pivot_n_cores.columns = [f"{c} ядер" for c in pivot_n_cores.columns]
+
+                r1 = 1
+                pivot_cores_time.to_excel(writer, sheet_name=sheet_cores, startrow=r1, startcol=0)
+                
+                r2 = r1 + len(pivot_cores_time) + 5
+                pivot_cores_sp.to_excel(writer, sheet_name=sheet_cores, startrow=r2, startcol=0)
+
+                r3 = r2 + len(pivot_cores_sp) + 5
+                pivot_n_cores.to_excel(writer, sheet_name=sheet_cores, startrow=r3, startcol=0)
+
+                ws_c = writer.sheets[sheet_cores]
+                ws_c[f'A{r1}'] = f"Время выполнения (мс) на {max_threads} потоках при разном числе ядер"
+                ws_c[f'A{r2}'] = f"Ускорение (Speedup) на {max_threads} потоках при разном числе ядер"
+                ws_c[f'A{r3}'] = f"Масштабируемость на матрице N={max_n} (Время в мс: Потоки vs Ядра)"
+
+                c1 = build_line_chart(
+                    ws_c, f"Время (мс) на {max_threads} потоках по ядрам", "Время (мс)", "Размер матрицы N",
+                    2, r1 + 1, 1 + len(pivot_cores_time.columns), r1 + 1 + len(pivot_cores_time), style=10
+                )
+                ws_c.add_chart(c1, "I2")
+
+                c2 = build_line_chart(
+                    ws_c, f"Ускорение (Speedup) на {max_threads} потоках по ядрам", "Ускорение (раз)", "Размер матрицы N",
+                    2, r2 + 1, 1 + len(pivot_cores_sp.columns), r2 + 1 + len(pivot_cores_sp), style=12
+                )
+                ws_c.add_chart(c2, "I22")
+
+                c3 = build_line_chart(
+                    ws_c, f"Влияние числа ядер и потоков при N={max_n}", "Время (мс)", "Количество потоков (Threads)",
+                    2, r3 + 1, 1 + len(pivot_n_cores.columns), r3 + 1 + len(pivot_n_cores), style=11
+                )
+                ws_c.add_chart(c3, "I42")
 
             for name in writer.sheets:
                 sheet = writer.sheets[name]
