@@ -46,6 +46,14 @@ if %NUMBER_OF_PROCESSORS% GEQ 12 (
     echo.
     echo === ЭКСПЕРИМЕНТ 5: Работа на 12 ядрах ===
     for %%N in (200 400 800 1200 1600 2000) do (
+        start /affinity FFFF /b /wait %EXE_NAME% %%N 12 %CSV_OUT%
+    )
+)
+
+if %NUMBER_OF_PROCESSORS% GEQ 16 (
+    echo.
+    echo === ЭКСПЕРИМЕНТ 6: Работа на 16 ядрах ===
+    for %%N in (200 400 800 1200 1600 2000) do (
         start /affinity FFFF /b /wait %EXE_NAME% %%N 16 %CSV_OUT%
     )
 )
