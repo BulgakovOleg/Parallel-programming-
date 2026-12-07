@@ -1,0 +1,10 @@
+#!/bin/bash
+#PBS -N lab3_mpi
+#PBS -l walltime=00:15:00
+#PBS -j oe
+
+cd $PBS_O_WORKDIR
+
+module load intel/impi
+
+mpirun -np $PBS_NP ./lab3_mpi
