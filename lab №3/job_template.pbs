@@ -1,10 +1,16 @@
 #!/bin/bash
-#PBS -N lab3_mpi
-#PBS -l walltime=00:15:00
-#PBS -j oe
+#SBATCH --job-name=lab3_mpi
+#SBATCH --time=00:15:00
+#SBATCH --partition=batch
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=8
+#SBATCH --output=slurm-%j.out
 
-cd $PBS_O_WORKDIR
+module load intel/mpi4
 
-module load intel/impi
 
-mpirun -np $PBS_NP ./lab3_mpi
+for np in 1 2 4 8
+do
+    echo "=== Запуск на $np процессах ==="
+    mpirun -np $np -r ssh ./lab3_mpi
+done
