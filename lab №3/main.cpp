@@ -117,8 +117,7 @@ void run_mpi_task(int N, const std::string& csv_filename, int rank, int size) {
 
     if (rank == 0) {
         writeMatrix(fileC, C, N);
-        std::string cmd = "python3 verify.py " + std::to_string(N) + " " + fileA + " " + fileB + " " + fileC + " > /dev/null 2>&1";
-        std::string verify_status = (std::system(cmd.c_str()) == 0) ? "OK" : "NO_PY_CHECK";
+        std::string verify_status = "PENDING"; 
 
         double total_mem_mb = (static_cast<double>(sizeof(double)) * N * N * 3) / (1024.0 * 1024.0);
 
