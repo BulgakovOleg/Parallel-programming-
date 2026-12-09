@@ -70,6 +70,19 @@
 
 
 
+- Отношение времени и размера матрицы в зависимости от накладных расходов (чистое ядро vs копирования):
+
+Рассмотрим их отношение в зависимости от расходов:
+<img width="964" height="169" alt="image" src="https://github.com/user-attachments/assets/24e54ea6-4759-4e88-b016-e0829668213e" />
+
+График отношения отношения времени от размера матрицы:
+<img width="1124" height="711" alt="image" src="https://github.com/user-attachments/assets/378b4d1a-49a9-43d8-8e6e-e387e79915a2" />
+
+
+
+
+
+
 
 
 
