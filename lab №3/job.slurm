@@ -6,11 +6,12 @@
 #SBATCH --ntasks-per-node=8
 #SBATCH --output=slurm-%j.out
 
-module load intel/mpi4
+module load intel/mpi5
 
+rm -f mpi_korolev_report.csv
 
 for np in 1 2 4 8
 do
     echo "=== Запуск на $np процессах ==="
-    mpirun -np $np -r ssh ./lab3_mpi
+    mpirun -np $np ./lab3_mpi
 done
