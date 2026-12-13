@@ -8,8 +8,6 @@
 
 module load intel/mpi5
 
-rm -f mpi_korolev_report.csv
-
 for np in 1 2 4 8
 do
     echo "=== Запуск на $np процессах ==="
